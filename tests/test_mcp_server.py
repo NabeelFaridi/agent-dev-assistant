@@ -1,9 +1,7 @@
 """Unit tests for the MCP server tools (no network, no Claude API)."""
 
 import os
-import tempfile
 from pathlib import Path
-from unittest.mock import patch
 
 import pytest
 
@@ -20,15 +18,14 @@ def sandbox(tmp_path: Path) -> Path:
 
 
 def _import_server(sandbox_path: str):
-    """Import server module with sandbox env set."""
-    with patch.dict(os.environ, {"MCP_SANDBOX_DIR": sandbox_path}):
-        # Re-import to pick up new env var
-        import importlib
-        import sys
-        sys.modules.pop("src.mcp_server.server", None)
-        from src.mcp_server import server as s
-        importlib.reload(s)
-        return s
+    """Import server module and patch SANDBOX_DIR in-place for testing."""
+    import sys
+    if "src.mcp_server.server" not in sys.modules:
+        import src.mcp_server.server  # noqa: F401
+    s = sys.modules["src.mcp_server.server"]
+    s.SANDBOX_DIR = Path(sandbox_path).resolve()
+    s.SANDBOX_DIR.mkdir(parents=True, exist_ok=True)
+    return s
 
 
 class TestReadFile:
